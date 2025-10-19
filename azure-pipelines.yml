@@ -1,0 +1,49 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  imageName: 'django-demo'
+  azureSubscription: 'My-Service-Connection'
+  appName: 'django-demo-webapp'
+  acrName: 'myacrdevops.azurecr.io'
+
+stages:
+
+- stage: Build
+  displayName: "Build Docker Image"
+  jobs:
+  - job: BuildDocker
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: Checkout@1
+    - task: Docker@2
+      displayName: 'Build & Push Docker image'
+      inputs:
+        command: buildAndPush
+        containerRegistry: 'My-ACR-Service-Connection'
+        repository: '$(imageName)'
+        dockerfile: '**/Dockerfile'
+        tags: |
+          latest
+
+- stage: Deploy
+  displayName: "Deploy to Azure Web App"
+  dependsOn: Build
+  jobs:
+  - deployment: DeployWebApp
+    environment: production
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: AzureWebAppContainer@1
+            displayName: "Deploy container to App Service"
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appName: '$(appName)'
+              imageName: '$(acrName)/$(imageName):latest'
