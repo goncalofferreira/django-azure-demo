@@ -1,62 +1,59 @@
-trigger:
-  branches:
-    include:
-      - master  # tua branch principal
+trigger: none
 
 variables:
-  # Nome da imagem Docker
+  # 🔧 Variáveis padrão (podem ser sobrescritas por pipeline)
   imageName: 'django-demo'
-  # Nome do self-hosted agent pool
   agentPool: 'SelfHosted'
-  # Nome da Service Connection para ARM (Azure)
   azureSubscription: 'My-Service-Connection'
-  # Nome do ACR
+  acrServiceConnection: 'My-ACR-Service-Connection'
   acrName: 'myacrdevops.azurecr.io'
-  # Nome do App Service
-  appName: 'django-demo-webapp'
-  # Dockerfile path relativo ao repositório
   dockerfilePath: '**/Dockerfile'
-  # Tag da imagem (usamos o BuildId)
   tag: '$(Build.BuildId)'
 
 stages:
 
+# --------------------------
+# 🚀 STAGE 1 - BUILD
+# --------------------------
 - stage: Build
-  displayName: "Build Docker Image"
+  displayName: "Build & Push Docker Image"
   jobs:
   - job: BuildDocker
-    displayName: "Build & Push Docker Image"
+    displayName: "Build Docker Image"
     pool:
       name: $(agentPool)
     steps:
-    - checkout: self
-    - task: Docker@2
-      displayName: "Build and Push Docker Image to ACR"
-      inputs:
-        command: buildAndPush
-        containerRegistry: 'My-ACR-Service-Connection'  # Nome exato da Service Connection do ACR
-        repository: $(imageName)
-        dockerfile: $(dockerfilePath)
-        tags: |
-          latest
-          $(tag)
+      - checkout: self
+      - task: Docker@2
+        displayName: "Build and Push Docker Image to ACR"
+        inputs:
+          command: buildAndPush
+          containerRegistry: $(acrServiceConnection)
+          repository: $(imageName)
+          dockerfile: $(dockerfilePath)
+          tags: |
+            latest
+            $(tag)
 
+# --------------------------
+# 🚀 STAGE 2 - DEPLOY
+# --------------------------
 - stage: Deploy
-  displayName: "Deploy to Azure Web App"
+  displayName: "Deploy Docker Container"
   dependsOn: Build
   jobs:
   - deployment: DeployWebApp
-    displayName: "Deploy Container to App Service"
-    environment: production
+    displayName: "Deploy to Azure Web App"
     pool:
       name: $(agentPool)
+    environment: $(environmentName)
     strategy:
       runOnce:
         deploy:
           steps:
-          - task: AzureWebAppContainer@1
-            displayName: "Deploy Docker Image to App Service"
-            inputs:
-              azureSubscription: $(azureSubscription)
-              appName: $(appName)
-              imageName: '$(acrName)/$(imageName):latest'
+            - task: AzureWebAppContainer@1
+              displayName: "Deploy Docker Image to App Service"
+              inputs:
+                azureSubscription: $(azureSubscription)
+                appName: $(appName)
+                imageName: '$(acrName)/$(imageName):latest'
