@@ -10,6 +10,16 @@ https://docs.djangoproject.com/en/4.2/howto/deployment/wsgi/
 import os
 
 from django.core.wsgi import get_wsgi_application
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+connection_string = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING")
+
+if connection_string:
+    configure_azure_monitor(
+        connection_string=connection_string,
+        enable_live_metrics=True 
+    )
+
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'azure_django_demo.settings')
 
