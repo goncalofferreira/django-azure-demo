@@ -13,9 +13,14 @@ import os
 from pathlib import Path
 from azure.monitor.opentelemetry import configure_azure_monitor
 
-configure_azure_monitor(
-    connection_string=os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"), 
-)
+connection_string = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING")
+
+if connection_string:
+    configure_azure_monitor(
+        connection_string=connection_string,
+        enable_live_metrics=True 
+    )
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
