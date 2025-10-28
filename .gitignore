@@ -1,5 +1,4 @@
-azure-pipelines2.yml
-README.md
+README2.md
 venv/
 **/__pycache__/**
 *.pyc
